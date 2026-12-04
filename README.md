@@ -1,6 +1,10 @@
+<img src="docs/images/logo.png" alt="" width="96" height="96">
+
 # Issue Timeline
 
 A local, read-only dashboard for Linear, GitHub Issues, and Jira Cloud. Browse issue activity by date, filter by assignee and creator, group by project, and open an issue to see its status history and comments.
+
+![Issue Timeline showing 42 fictional issues with status bars, priorities, and pull request markers](docs/images/timeline.png)
 
 ## Try the demo
 
@@ -36,6 +40,22 @@ The server binds to loopback. Each person runs their own copy with their own tra
 Use `npm run desktop:dev` for hot reload, or `npm run build` followed by `npm run desktop` for production mode. Run `npm run package:mac` to build the standalone app under `dist/`. Launch Electron with the same source environment variables. The desktop Settings dialog also supports saving the Linear team, Linear key, and optional GitHub token using macOS Keychain-backed storage for the credentials.
 
 Use the terminal buttons to open a workspace shell or a separate shell for the selected issue. Shells start in the directory selected in Settings, `TIMELINE_WORKSPACE` when configured, or your home directory.
+
+## Screenshots
+
+The screenshots use fictional issues, people, projects, comments, pull requests, and terminal output.
+
+### Grouped by project
+
+![Timeline with the Atlas and Platform project groups expanded and other projects collapsed](docs/images/grouped-projects.png)
+
+### Issue history
+
+![Grouped timeline beside the selected issue’s status history, comments, and linked pull request](docs/images/issue-history.png)
+
+### Workspace and issue terminals
+
+![The timeline and issue history above two terminal docks showing sample test and diff output](docs/images/terminal-docks.png)
 
 ## Checks
 
