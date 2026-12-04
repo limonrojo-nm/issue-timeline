@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+  <title>Timeline Terminal</title>
+  <style>
+    @font-face { font-family: Hack; src: url('terminal-fonts/Hack-Regular.ttf') format('truetype'); font-weight: 400; }
+    @font-face { font-family: Hack; src: url('terminal-fonts/Hack-Bold.ttf') format('truetype'); font-weight: 700; }
+    body { margin: 0; background: #1e2227; }
+    #terminal { position: fixed; inset: 8px; }
+  </style>
+</head>
+<body>
+  <div id="terminal" aria-label="zsh terminal"></div>
+  <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="terminal-renderer.js"></script>
+</body>
+</html>
