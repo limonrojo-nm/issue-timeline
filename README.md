@@ -21,6 +21,8 @@ You can also download the source ZIP from GitHub and run the npm commands inside
 
 Open [the demo](http://127.0.0.1:4317/?demo). It uses synthetic data and requires no account. Scroll horizontally to move through time. Select an issue bar to open its history. Use **Today** to return to the current range.
 
+Use **De-emphasize** in an issue’s row or details to dim its label and timeline bars and move it below the other issues in its project, or to the bottom when the timeline is ungrouped. The current sort order applies within each set. Toggle it again to restore the normal position. This preference is saved locally.
+
 ## Connect a tracker
 
 Set the variables for one source in your process environment or in a local, ignored `.env.local`. Supply personal credentials through a credential manager when possible. Open [the dashboard](http://127.0.0.1:4317/) after starting or restarting the server.

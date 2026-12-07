@@ -45,9 +45,12 @@ label :is(select, input[type="search"]) { font-family: system-ui, sans-serif; co
 .issue-column-sort { height: 100%; padding: 0 10px; border: 0; background: transparent; text-align: left; }
 .issue-column-sort:hover { background: #2c313a; }
 .ticks { display: flex; justify-content: space-between; padding: 0 10px; }
+.issue-row-header { display: grid; grid-template-columns: minmax(0, 1fr) 24px; }
+.issue-emphasis { padding: 0; font-size: 12px; line-height: 1; }
+.issue-emphasis:focus-visible { outline-offset: -2px; }
 .issue-name { background: transparent; text-align: left; display: flex; align-items: center; min-width: 0; gap: 8px; padding: 0 10px; font-size: 12px; border: 0; box-shadow: inset 2px 0 var(--project-color, transparent); }
 .issue-row { content-visibility: auto; contain-intrinsic-block-size: var(--issue-row-height); }
-.issue-row:has(> .issue-name[aria-pressed="true"]) {
+.issue-row:has(.issue-name[aria-pressed="true"]) {
   background: #61afef1a;
   box-shadow: inset 0 1px #61afef38, inset 0 -1px #61afef38;
 }
@@ -59,6 +62,7 @@ label :is(select, input[type="search"]) { font-family: system-ui, sans-serif; co
 .segment { position: absolute; top: 50%; height: var(--bar-height); translate: 0 -50%; padding: 0; border: 0; border-bottom: 2px solid var(--priority-color, transparent); background: color-mix(in srgb, var(--status, #5c6370) 28%, #23272e); min-width: 2px; }
 .segment.solid { background: color-mix(in srgb, var(--status, #5c6370) 78%, #23272e); }
 .segment:hover { filter: brightness(1.22); }
+.issue-row[data-de-emphasized] :is(.issue-name, .segment, .marker) { opacity: .5; }
 .track, .ticks { touch-action: pan-y; user-select: none; cursor: grab; }
 .panning .track, .panning .ticks, .panning .segment, .panning .marker { cursor: grabbing; }
 .marker { position: absolute; top: 50%; width: 8px; height: 8px; padding: 0; background: #1d1f23; border: 1px solid #fff; transform: translate(-50%, -50%) rotate(45deg); }

@@ -7,7 +7,8 @@ import { IssueLinks } from './issue-links.tsx'
 import { IssueContext } from './issue-context.tsx'
 import { IssueHistory } from './issue-history.tsx'
 
-export function IssuePanel({ issue, close, collapsed, terminal }: {
+export function IssuePanel({ issue, close, collapsed, terminal, deEmphasized, toggleEmphasis }: {
+  deEmphasized: boolean; toggleEmphasis: () => void
   issue: Issue; close: () => void; collapsed: boolean; terminal: ReactNode
 }) {
   const [tab, setTab] = useState<'history' | 'context'>('history')
@@ -40,6 +41,7 @@ export function IssuePanel({ issue, close, collapsed, terminal }: {
         <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>History</button>
         <button aria-pressed={tab === 'context'} onClick={() => setTab('context')}>Context</button>
       </>}
+      <button aria-pressed={deEmphasized} onClick={toggleEmphasis}>De-emphasize</button>
       {(!issue.source || issue.source === 'demo') && <IssueLinks issue={issue} />}
     </nav>
     </div>

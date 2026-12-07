@@ -28,3 +28,12 @@ export function orderIssues(issues: Issue[], sort: string | undefined) {
   }[issueSortOptions.find(([key]) => key === sort)?.[0] || 'updated']
   return issues.toSorted((a, b) => compare(a, b) || recent(a, b) || collator.compare(a.identifier, b.identifier))
 }
+
+export function issuePreferenceKey(issue: Issue) {
+  return issue.url || `${issue.source || 'linear'}:${issue.identifier}`
+}
+
+export function orderByEmphasis(issues: Issue[], deEmphasized: ReadonlySet<string>) {
+  return deEmphasized.size ? issues.toSorted((a, b) =>
+    Number(deEmphasized.has(issuePreferenceKey(a))) - Number(deEmphasized.has(issuePreferenceKey(b)))) : issues
+}

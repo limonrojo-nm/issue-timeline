@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { moveProject, orderProjects } from '../lib/project-order.ts'
-import { issueSortOptions, orderIssues } from '../lib/issue-order.ts'
+import { issuePreferenceKey, issueSortOptions, orderByEmphasis, orderIssues } from '../lib/issue-order.ts'
 import type { Issue, Snapshot } from '../lib/types.ts'
 import { IssueBadge, PriorityBadge } from './issue-badges.tsx'
 import { TerminalDock } from './terminal-dock.tsx'
@@ -14,10 +14,12 @@ import { day, edgeDays, maxVisibleDays } from '../lib/timeline-window.ts'
 import { timeline } from '../lib/timeline.ts'
 
 const storageKey = 'linear-timeline-filters'
+const emphasisKey = 'issue-timeline-de-emphasized'
 const dateFormat = new Intl.DateTimeFormat('en', { month: 'short', day: '2-digit' })
 export default function Dashboard() {
   const [data, setData] = useState<Snapshot | null>(null)
   const [filters, setFilters] = useState<Record<string, string> | null>(null)
+  const [deEmphasized, setDeEmphasized] = useState(new Set<string>())
   const [collapsedProjects, setCollapsedProjects] = useState<string[]>([])
   const [projectOrder, setProjectOrder] = useState<string[]>([])
   const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean }>()
@@ -118,6 +120,10 @@ export default function Dashboard() {
     let saved
     try { saved = JSON.parse(localStorage.getItem(storageKey + (preview ? '-demo' : '')) || 'null') } catch {}
     setFilters(saved && typeof saved === 'object' ? saved : {})
+    try {
+      const marked = JSON.parse(localStorage.getItem(emphasisKey) || '[]')
+      if (Array.isArray(marked)) setDeEmphasized(new Set(marked.filter(item => typeof item === 'string')))
+    } catch {}
     try {
       const groups = JSON.parse(localStorage.getItem(`${storageKey}-collapsed-projects${preview ? '-demo' : ''}`) || '[]')
       if (Array.isArray(groups)) setCollapsedProjects(groups.filter(item => typeof item === 'string'))
@@ -225,6 +231,15 @@ export default function Dashboard() {
     setFilters(next)
     const preview = new URLSearchParams(window.location.search).has('demo')
     localStorage.setItem(storageKey + (preview ? '-demo' : ''), JSON.stringify(next))
+  }
+
+  function toggleEmphasis(issue: Issue) {
+    const key = issuePreferenceKey(issue)
+    const next = new Set(deEmphasized)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    setDeEmphasized(next)
+    localStorage.setItem(emphasisKey, JSON.stringify([...next]))
   }
 
   function toggleProject(key: string) {
@@ -393,16 +408,24 @@ export default function Dashboard() {
                   <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span><strong>{group.name}</strong><span>{group.issues.length}</span>
                 </button>}
                 <div id={rowsId} hidden={collapsed}>
-                {!collapsed && group.issues.map(issue => {
+                {!collapsed && orderByEmphasis(group.issues, deEmphasized).map(issue => {
                 const segments = timeline(issue)
                 const endDate = issue.completedAt || issue.canceledAt || new Date()
                 const firstVisible = segments.findIndex((segment, index) =>
                   position(segments[index + 1]?.at || endDate) > position(segment.at))
-                return <div className="row issue-row" key={issue.identifier}>
-                  <button className="issue-name" style={{ '--project-color': issue.project?.color } as CSSProperties} aria-pressed={active?.identifier === issue.identifier} onClick={() => openIssue(issue)}>
-                    <code>{issue.identifier}</code><PriorityBadge issue={issue} /><span className="issue-title" title={issue.title}>{issue.title}</span>
-                    <span className="row-badges">{issue.labels?.map(label => <IssueBadge key={label.id} {...label} />)}</span>
-                  </button>
+                const marked = deEmphasized.has(issuePreferenceKey(issue))
+                return <div className="row issue-row" data-de-emphasized={marked || undefined} key={issue.identifier}>
+                  <div className="issue-row-header">
+                    <button className="issue-name" style={{ '--project-color': issue.project?.color } as CSSProperties} aria-pressed={active?.identifier === issue.identifier} onClick={() => openIssue(issue)}>
+                      <code>{issue.identifier}</code><PriorityBadge issue={issue} /><span className="issue-title" title={issue.title}>{issue.title}</span>
+                      <span className="row-badges">{issue.labels?.map(label => <IssueBadge key={label.id} {...label} />)}</span>
+                    </button>
+                    <button className="issue-emphasis" aria-label={`De-emphasize ${issue.identifier}`}
+                      aria-pressed={marked} title={marked ? 'Restore emphasis' : 'De-emphasize'}
+                      onClick={() => toggleEmphasis(issue)}>
+                      <span aria-hidden="true">💤</span>
+                    </button>
+                  </div>
                   <div className="track" data-priority={issue.priority}>
                     {segments.map((segment, index) => {
                       const left = position(segment.at)
@@ -461,6 +484,7 @@ export default function Dashboard() {
             width + (event.key === 'ArrowLeft' ? 24 : -24))
         }} />}
       {active && <IssuePanel key={active.identifier} issue={active} collapsed={collapsed}
+        deEmphasized={deEmphasized.has(issuePreferenceKey(active))} toggleEmphasis={() => toggleEmphasis(active)}
         terminal={<TerminalDock issueId={active.identifier} open={issueTerminalOpen}
           height={issueTerminalHeight} onHeightChange={setIssueTerminalHeight}
           ready={issueTerminalSessions.has(active.identifier)}
