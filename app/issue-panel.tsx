@@ -4,11 +4,13 @@ import type { Issue } from '../lib/types.ts'
 import { getJson } from '../lib/http.ts'
 import { IssueBadge, PriorityBadge } from './issue-badges.tsx'
 import { IssueLinks } from './issue-links.tsx'
+import { IssueContext } from './issue-context.tsx'
 import { IssueHistory } from './issue-history.tsx'
 
 export function IssuePanel({ issue, close, collapsed, terminal }: {
   issue: Issue; close: () => void; collapsed: boolean; terminal: ReactNode
 }) {
+  const [tab, setTab] = useState<'history' | 'context'>('history')
   const [activity, setActivity] = useState<IssueActivity[] | null>(null)
   const [activityError, setActivityError] = useState('')
   useEffect(() => {
@@ -34,11 +36,16 @@ export function IssuePanel({ issue, close, collapsed, terminal }: {
       {issue.labels?.map(label => <IssueBadge key={label.id} {...label} />)}
     </div>
     <nav aria-label="Issue detail views">
+      {issue.source !== 'demo' && <>
+        <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>History</button>
+        <button aria-pressed={tab === 'context'} onClick={() => setTab('context')}>Context</button>
+      </>}
       {(!issue.source || issue.source === 'demo') && <IssueLinks issue={issue} />}
     </nav>
     </div>
     <div className="details-content">
-    <IssueHistory issue={issue} activity={activity} error={activityError} />
+    {tab === 'history' ? <IssueHistory issue={issue} activity={activity} error={activityError} /> :
+      !collapsed && <IssueContext identifier={issue.identifier} />}
     </div>
     {terminal}
   </aside>
