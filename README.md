@@ -41,6 +41,14 @@ Use `npm run desktop:dev` for hot reload, or `npm run build` followed by `npm ru
 
 Use the terminal buttons to open a workspace shell or a separate shell for the selected issue. Shells start in the directory selected in Settings, `TIMELINE_WORKSPACE` when configured, or your home directory.
 
+## Per-issue context
+
+Choose a **Context folder** in desktop Settings, or set `TIMELINE_CONTEXT_DIR` to an absolute folder path before starting the app. Use a folder for your current tracker or repository. Select a live issue and open **Context** to read its local Markdown. Use **Reload context** after editing the file.
+
+Save a Markdown brief directly in the folder, named after the lowercase issue ID. For example, use `eng-123.en.md` for English and `eng-123.es.md` for Spanish. The English view also accepts `eng-123.md` when the English-specific file is missing. For GitHub Issues, use the displayed ID, such as `gh-123.en.md`.
+
+Write enough for someone to pick up the issue. Summarize the goal and acceptance criteria, link to the relevant code, specs, and pull requests, and record decisions, current status, and open questions or next steps. Generate the brief with your usual tools or write it by hand.
+
 ## Screenshots
 
 The screenshots use fictional issues, people, projects, comments, pull requests, and terminal output.

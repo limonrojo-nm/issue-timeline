@@ -4,7 +4,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const field = id => document.getElementById(id)
   const save = field('save')
   const status = field('status')
-  const paths = ['workspace', 'team', 'cacheDir']
+  const paths = ['workspace', 'team', 'cacheDir', 'contextDir']
   ipcRenderer.invoke('timeline-settings:load').then(settings => {
     for (const id of paths) field(id).value = settings[id] || ''
     field('key').placeholder = settings.hasKey ? 'Saved securely' : ''
@@ -13,10 +13,12 @@ window.addEventListener('DOMContentLoaded', () => {
     field('removeGitHubLabel').hidden = !settings.hasGitHubToken
     save.disabled = false
   }).catch(() => { status.textContent = 'Could not load settings.' })
-  field('choose').addEventListener('click', async () => {
-    const path = await ipcRenderer.invoke('timeline-settings:choose')
-    if (path) field('workspace').value = path
-  })
+  for (const [button, input] of [['choose', 'workspace'], ['chooseContext', 'contextDir']]) {
+    field(button).addEventListener('click', async () => {
+      const path = await ipcRenderer.invoke('timeline-settings:choose')
+      if (path) field(input).value = path
+    })
+  }
   document.querySelector('form').addEventListener('submit', async event => {
     event.preventDefault()
     save.disabled = true

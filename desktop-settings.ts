@@ -7,6 +7,7 @@ type Settings = {
   workspace?: string
   team?: string
   cacheDir?: string
+  contextDir?: string
   encryptedKey?: string
   encryptedGitHubToken?: string
 }
@@ -61,8 +62,8 @@ export function showSettings(parent: BrowserWindow) {
 
   ipcMain.handle('timeline-settings:load', async event => {
     if (event.sender !== window.webContents) return {}
-    const { encryptedKey, encryptedGitHubToken, workspace, team, cacheDir } = await readSettings()
-    return { workspace, team, cacheDir, hasKey: Boolean(encryptedKey), hasGitHubToken: Boolean(encryptedGitHubToken) }
+    const { encryptedKey, encryptedGitHubToken, workspace, team, cacheDir, contextDir } = await readSettings()
+    return { workspace, team, cacheDir, contextDir, hasKey: Boolean(encryptedKey), hasGitHubToken: Boolean(encryptedGitHubToken) }
   })
   ipcMain.handle('timeline-settings:choose', async event => {
     if (event.sender !== window.webContents) return undefined
@@ -71,9 +72,9 @@ export function showSettings(parent: BrowserWindow) {
   })
   ipcMain.handle('timeline-settings:save', async (event, input: unknown) => {
     if (event.sender !== window.webContents || !input || typeof input !== 'object') return { error: 'Invalid settings request.' }
-    const { workspace, team, cacheDir, key, github, removeKey, removeGitHub } = input as Record<string, unknown>
+    const { workspace, team, cacheDir, contextDir, key, github, removeKey, removeGitHub } = input as Record<string, unknown>
     if (typeof workspace !== 'string' || typeof team !== 'string' ||
-        typeof cacheDir !== 'string' || typeof key !== 'string' || typeof github !== 'string' ||
+        typeof contextDir !== 'string' || typeof cacheDir !== 'string' || typeof key !== 'string' || typeof github !== 'string' ||
         typeof removeKey !== 'boolean' || typeof removeGitHub !== 'boolean') return { error: 'Invalid settings request.' }
     if (key && !/^lin_api_[a-z0-9]+$/i.test(key)) return { error: 'Enter a valid Linear personal API key.' }
     if (github && !/^[a-z0-9_]+$/i.test(github)) return { error: 'Enter a valid GitHub token.' }
@@ -81,6 +82,10 @@ export function showSettings(parent: BrowserWindow) {
     if (workspace && (!isAbsolute(workspace) ||
         !(await stat(workspace).catch(() => null))?.isDirectory())) {
       return { error: 'Choose an existing workspace directory.' }
+    }
+    if (contextDir && (!isAbsolute(contextDir) ||
+        !(await stat(contextDir).catch(() => null))?.isDirectory())) {
+      return { error: 'Choose an existing context folder.' }
     }
     if (cacheDir && (!isAbsolute(cacheDir) || cacheDir.includes('\0'))) {
       return { error: 'Enter absolute paths for the cache folder.' }
@@ -90,6 +95,7 @@ export function showSettings(parent: BrowserWindow) {
       await writeSettings({
         workspace: workspace || undefined, team: team.toUpperCase() || undefined,
         cacheDir: cacheDir || undefined,
+        contextDir: contextDir || undefined,
         encryptedKey: await updateCredential(key, removeKey, old.encryptedKey),
         encryptedGitHubToken: await updateCredential(github, removeGitHub, old.encryptedGitHubToken),
       })

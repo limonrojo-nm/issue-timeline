@@ -42,6 +42,12 @@
       <input id="workspace" placeholder="Defaults to your home directory">
       <button type="button" id="choose">Choose…</button>
     </div>
+    <label for="contextDir">Context folder</label>
+    <div class="row">
+      <input id="contextDir" placeholder="Optional Markdown folder" aria-describedby="context-help">
+      <button type="button" id="chooseContext" aria-label="Choose context folder">Choose…</button>
+    </div>
+    <small id="context-help">Save a Markdown brief per issue, such as eng-123.en.md or eng-123.es.md. Cover the goal, acceptance criteria, relevant code and PRs, decisions, and next steps.</small>
     <label>Local cache folder<input id="cacheDir" placeholder="Default macOS cache location"></label>
   </fieldset>
   <p><small>macOS Keychain protects saved credentials. Environment variables override saved values. Reopening ends active terminal sessions.</small></p>
