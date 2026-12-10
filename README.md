@@ -21,7 +21,7 @@ You can also download the source ZIP from GitHub and run the npm commands inside
 
 Open [the demo](http://127.0.0.1:4317/?demo). It uses synthetic data and requires no account. Scroll horizontally to move through time. Select an issue bar to open its history. Use **Today** to return to the current range.
 
-Use **De-emphasize** in an issue’s row or details to dim its label and timeline bars and move it below the other issues in its project, or to the bottom when the timeline is ungrouped. The current sort order applies within each set. Toggle it again to restore the normal position. This preference is saved locally.
+Use **De-emphasize** in an issue’s row or details to dim its label and timeline bars and move it to the bottom of its current group or the ungrouped list. Flagged Today issues appear first among the flagged issues there. The current sort order applies within each set. Toggle it again to restore the normal position. This preference is saved locally.
 
 ## Connect a tracker
 
@@ -70,3 +70,11 @@ The screenshots use fictional issues, people, projects, comments, pull requests,
 ## Checks
 
 Run `npm test` for the unit and adapter tests, then `npm run build` to verify the production build.
+
+## Daily recap
+
+With the GovUS workspace selected in desktop Settings, use **GovUS Today** in the main toolbar to open the daily Markdown independently of the selected issue. The app reads `.issue-timeline/today-YYYY-MM-DD.md` in the workspace, using the Argentina date. For a browser-only instance, set `TIMELINE_WORKSPACE` to the absolute workspace path.
+
+Run `/gu-today` or `/gu-today --update` to publish the local copy. For GOV on Linear, opening the panel or clicking **Reload Today** fetches the linked Notion page through the local Claude work profile and automatically saves the refreshed Markdown. If Notion is unavailable, the panel shows the last saved copy. Use `/gu-today` to create the first local copy for the day.
+
+Unfinished tickets in **Focus** without the Zzz flag appear first in their project with a subtle Today label. Select **Group Today** to move unfinished Focus tickets into one group above the projects. The normal date range and filters still apply.

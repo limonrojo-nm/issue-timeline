@@ -26,6 +26,8 @@ test('moves de-emphasized issues to the end in their existing sort order', () =>
   assert.deepEqual(orderByEmphasis(sorted, muted), [sorted[1], sorted[3], sorted[0], sorted[2]])
   assert.deepEqual(orderByEmphasis(sorted.slice(0, 2), muted), [sorted[1], sorted[0]])
   assert.deepEqual(orderByEmphasis(sorted, new Set()), sorted)
+  const today = new Set([sorted[2].identifier, sorted[3].identifier])
+  assert.deepEqual(orderByEmphasis(sorted, muted, today), [sorted[3], sorted[1], sorted[2], sorted[0]])
   const sameId = { ...sorted[0], url: 'https://example.com/other/issue' }
   assert.notEqual(issuePreferenceKey(sameId), issuePreferenceKey(sorted[0]))
 })

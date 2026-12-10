@@ -103,25 +103,25 @@ article pre { overflow-x: auto; }
 .project-group { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 10px; border: 0; border-block: 1px solid var(--stroke); background: #2c313a; text-align: left; font-size: 11px; box-shadow: inset 3px 0 var(--project-color, transparent); }
 .project-group span { color: var(--muted); }
 .project-group:hover strong { color: #d7dae0; }
-#issue-details { padding: 0; overflow: hidden; font-size: 12px; }
-#issue-details:not([hidden]) { display: flex; flex-direction: column; }
+:is(#issue-details, #today-details) { padding: 0; overflow: hidden; font-size: 12px; }
+:is(#issue-details, #today-details):not([hidden]) { display: flex; flex-direction: column; }
 .details-header { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid var(--stroke); }
 .details-content { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 0 12px 10px; }
-#issue-details h2 { margin: 5px 0; font-size: 16px; letter-spacing: -.01em; }
-#issue-details p.muted { margin: 4px 0; }
-#issue-details nav { position: relative; padding: 6px 0; gap: 5px; flex-wrap: wrap; }
-#issue-details button { padding: 3px 6px; }
-#issue-details .languages { margin-top: 6px; }
+:is(#issue-details, #today-details) h2 { margin: 5px 0; font-size: 16px; letter-spacing: -.01em; }
+:is(#issue-details, #today-details) p.muted { margin: 4px 0; }
+:is(#issue-details, #today-details) nav { position: relative; padding: 6px 0; gap: 5px; flex-wrap: wrap; }
+:is(#issue-details, #today-details) button { padding: 3px 6px; }
+:is(#issue-details, #today-details) .languages { margin-top: 6px; }
 .draft-label { padding: 0 4px; border: 1px solid #5c6370; color: var(--muted); font-size: 10px; }
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; width: 15px; height: 15px; overflow: hidden; background: #3e4452; font: 9px var(--mono); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 .project-area { background: color-mix(in srgb, var(--project-color, transparent) 7%, transparent); }
 .project-area .project-group { background: color-mix(in srgb, var(--project-color, transparent) 12%, #2c313a); }
-#issue-details h2, #issue-details .event-link, #issue-details time { overflow-wrap: anywhere; }
-#issue-details h2 { line-height: 1.35; }
-#issue-details .event-link, #issue-details time { line-height: 1.5; }
-#issue-details .event-link { text-underline-offset: 2px; }
+:is(#issue-details, #today-details) h2, :is(#issue-details, #today-details) .event-link, :is(#issue-details, #today-details) time { overflow-wrap: anywhere; }
+:is(#issue-details, #today-details) h2 { line-height: 1.35; }
+:is(#issue-details, #today-details) .event-link, :is(#issue-details, #today-details) time { line-height: 1.5; }
+:is(#issue-details, #today-details) .event-link { text-underline-offset: 2px; }
 .segment > .avatar { display: grid; position: absolute; top: 1px; left: 2px; width: 14px; height: 14px; }
 .marker.has-avatar { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; transform: translate(-50%, -50%); }
 .marker.has-avatar .avatar { width: 15px; height: 15px; }
@@ -214,7 +214,7 @@ article pre { overflow-x: auto; }
 .timeline-pane { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .terminal-dock { flex: none; background: var(--panel); border-top: 1px solid var(--stroke); }
 .terminal-dock-toolbar { display: flex; align-items: center; gap: 7px; padding: 2px 8px; color: var(--muted); font: 11px var(--mono); }
-.terminal-dock-toolbar button, #issue-details .terminal-dock-toolbar button { min-width: 24px; min-height: 24px; padding: 1px 4px; }
+.terminal-dock-toolbar button, :is(#issue-details, #today-details) .terminal-dock-toolbar button { min-width: 24px; min-height: 24px; padding: 1px 4px; }
 .terminal-dock-toolbar button { background: transparent; border-color: transparent; }
 .terminal-dock-toolbar button:hover, .terminal-dock-toolbar button[aria-expanded="true"] { background: #2c313a; border-color: var(--stroke); }
 .terminal-resize { height: 6px; cursor: row-resize; touch-action: none; display: grid; place-items: center; }
@@ -223,3 +223,6 @@ article pre { overflow-x: auto; }
 .terminal-surface { height: clamp(75px, 24vh, 235px); max-height: 65vh; background: #1e2227; }
 .terminal-empty { display: grid; place-items: center; }
 @media (max-width: 700px) { .terminal-surface { height: clamp(65px, 15vh, 150px); max-height: 26vh; } }
+
+.issue-row[data-today] { background-color: #e5c07b14; }
+.issue-row[data-today] .issue-today-label { color: #e5c07b; font: 10px var(--mono); flex: none; }

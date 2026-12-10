@@ -36,6 +36,7 @@ app.whenReady().then(async () => {
   env.GITHUB_TOKEN ||= await readCredential(settings.encryptedGitHubToken).catch(() => undefined)
   env.LINEAR_TEAM_KEY ||= settings.team
   env.TIMELINE_CACHE_DIR ||= settings.cacheDir
+  env.TIMELINE_WORKSPACE = workspace
   env.TIMELINE_CONTEXT_DIR ||= settings.contextDir
   env.PATH = [join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', env.PATH].join(':')
   if (!env.GITHUB_TOKEN) {

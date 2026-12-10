@@ -33,7 +33,10 @@ export function issuePreferenceKey(issue: Issue) {
   return issue.url || `${issue.source || 'linear'}:${issue.identifier}`
 }
 
-export function orderByEmphasis(issues: Issue[], deEmphasized: ReadonlySet<string>) {
-  return deEmphasized.size ? issues.toSorted((a, b) =>
-    Number(deEmphasized.has(issuePreferenceKey(a))) - Number(deEmphasized.has(issuePreferenceKey(b)))) : issues
+export function orderByEmphasis(
+  issues: Issue[], deEmphasized: ReadonlySet<string>, today: ReadonlySet<string> = new Set(),
+) {
+  const rank = (issue: Issue) =>
+    2 * Number(deEmphasized.has(issuePreferenceKey(issue))) - Number(today.has(issue.identifier))
+  return today.size || deEmphasized.size ? issues.toSorted((a, b) => rank(a) - rank(b)) : issues
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { version } from '../package.json'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { moveProject, orderProjects } from '../lib/project-order.ts'
@@ -7,6 +8,8 @@ import { issuePreferenceKey, issueSortOptions, orderByEmphasis, orderIssues } fr
 import type { Issue, Snapshot } from '../lib/types.ts'
 import { IssueBadge, PriorityBadge } from './issue-badges.tsx'
 import { TerminalDock } from './terminal-dock.tsx'
+import { TodayPanel } from './today-panel.tsx'
+import type { TodayRecap } from './today-panel.tsx'
 import { IssuePanel } from './issue-panel.tsx'
 import { Avatar } from './avatar.tsx'
 import { getJson } from '../lib/http.ts'
@@ -14,6 +17,7 @@ import { day, edgeDays, maxVisibleDays } from '../lib/timeline-window.ts'
 import { timeline } from '../lib/timeline.ts'
 
 const storageKey = 'linear-timeline-filters'
+const todayGroupKey = 'govus-today:'
 const emphasisKey = 'issue-timeline-de-emphasized'
 const dateFormat = new Intl.DateTimeFormat('en', { month: 'short', day: '2-digit' })
 export default function Dashboard() {
@@ -36,11 +40,34 @@ export default function Dashboard() {
   const [paneWidth, setPaneWidth] = useState(320)
   const paneDrag = useRef<{ id: number; x: number; width: number } | null>(null)
 
+  const [todayOpen, setTodayOpen] = useState(false)
+  const [todayRecap, setTodayRecap] = useState<TodayRecap>()
+  const [todayRevision, setTodayRevision] = useState(0)
+  const [todayLoading, setTodayLoading] = useState(true)
+  const todayIds = useMemo(() => new Set(todayRecap?.identifiers), [todayRecap])
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('demo')) return
+    const controller = new AbortController()
+    setTodayLoading(true)
+    const request = todayRevision
+      ? fetch('/api/today', { method: 'POST', signal: controller.signal }).then(response => response.json() as Promise<TodayRecap>)
+      : getJson<TodayRecap>('/api/today', controller.signal)
+    request
+      .then(recap => { if (!controller.signal.aborted) setTodayRecap(recap) })
+      .catch(error => {
+        if (!controller.signal.aborted) setTodayRecap({ error: error.message })
+      })
+      .finally(() => { if (!controller.signal.aborted) setTodayLoading(false) })
+    return () => controller.abort()
+  }, [todayRevision])
+
   function resizePane(width: number) {
     setPaneWidth(Math.round(Math.max(285, Math.min(width, window.innerWidth * .55))))
   }
 
   function openIssue(issue: Issue) {
+    setTodayOpen(false)
     setSelected(issue)
     setCollapsed(false)
   }
@@ -199,20 +226,22 @@ export default function Dashboard() {
     Date.parse(issue.createdAt) <= end && new Date(issue.completedAt || issue.canceledAt || Date.now()).getTime() >= start)
   const groups = new Map<string, { name?: string; color?: string | null; issues: Issue[] }>()
   for (const issue of visible) {
-    const key = filters?.groupByProject ? issue.project?.id || 'none' : 'all'
+    const inTodayGroup = filters?.groupByToday && todayIds.has(issue.identifier)
+    const key = inTodayGroup ? todayGroupKey : filters?.groupByProject ? issue.project?.id || 'none' : 'all'
     const group = groups.get(key) || {
-      name: filters?.groupByProject ? issue.project?.name || 'No project' : undefined,
-      color: filters?.groupByProject ? issue.project?.color : undefined,
+      name: inTodayGroup ? 'GovUS Today' : filters?.groupByProject ? issue.project?.name || 'No project' : undefined,
+      color: inTodayGroup ? '#e5c07b' : filters?.groupByProject ? issue.project?.color : undefined,
       issues: [],
     }
     group.issues.push(issue)
     groups.set(key, group)
   }
-  const groupKeys = orderProjects(projectOrder, [...groups.keys()])
+  const projectKeys = orderProjects(projectOrder, [...groups.keys()].filter(key => key !== todayGroupKey))
+  const groupKeys = groups.has(todayGroupKey) ? [todayGroupKey, ...projectKeys] : projectKeys
 
   function reorderProject(source: string, target: string, after: boolean) {
-    if (source === target) return
-    const next = moveProject(projectOrder, groupKeys, source, target, after)
+    if (source === target || !projectKeys.includes(source) || !projectKeys.includes(target)) return
+    const next = moveProject(projectOrder, projectKeys, source, target, after)
     setProjectOrder(next)
     localStorage.setItem(`${storageKey}-project-order${data?.demo ? '-demo' : ''}`, JSON.stringify(next))
   }
@@ -252,10 +281,15 @@ export default function Dashboard() {
 
   return <div className="shell">
     <header className="masthead">
-      <div className="brand"><i /><h1>Issue Timeline</h1>{data?.demo && <span>DEMO</span>}</div>
+      <div className="brand"><i /><h1>Issue Timeline</h1><span>v{version}</span>{data?.demo && <span>DEMO</span>}</div>
       <div className="toolbar">
         <button onClick={() => { refreshRequested.current = true; setRevision(revision + 1) }}>Reload</button>
-        {active && <button aria-expanded={!collapsed} aria-controls="issue-details"
+        {todayRecap?.configured !== false && todayRecap && <button aria-expanded={todayOpen} aria-controls="today-details"
+          onClick={() => {
+            if (!todayOpen) setTodayRevision(value => value + 1)
+            setTodayOpen(!todayOpen)
+          }}>GovUS Today</button>}
+        {active && !todayOpen && <button aria-expanded={!collapsed} aria-controls="issue-details"
           onClick={() => setCollapsed(!collapsed)}>{collapsed ? 'Show details' : 'Hide details'}</button>}
       </div>
     </header>
@@ -295,6 +329,8 @@ export default function Dashboard() {
             <div className="period">
               <button aria-pressed={Boolean(filters?.groupByProject)} disabled={!data}
                 onClick={() => changeFilter('groupByProject', filters?.groupByProject ? '' : 'yes')}>Group by project</button>
+              {todayIds.size > 0 && <button aria-pressed={Boolean(filters?.groupByToday)}
+                onClick={() => changeFilter('groupByToday', filters?.groupByToday ? '' : 'yes')}>Group Today</button>}
               <button onClick={() => { setOffset(0); setRequestOffset(0) }} disabled={!offset}>Today</button>
               <label className="row-height-control">Row height
                 <select value={filters?.rowHeight || 'compact'}
@@ -363,16 +399,17 @@ export default function Dashboard() {
                   }} /></div>
                 </div>
               )}
-              {groupKeys.map((key, index) => {
+              {groupKeys.map(key => {
                 const group = groups.get(key)!
+                const reorderable = key !== todayGroupKey
                 const collapsed = Boolean(group.name && collapsedProjects.includes(key))
                 const rowsId = `project-rows-${encodeURIComponent(key)}`
                 return <div className={group.name ? 'project-area' : undefined} key={key}
                   style={{ '--project-color': group.color } as CSSProperties}>
                 {group.name && <button className="project-group" aria-expanded={!collapsed} aria-controls={rowsId}
-                  aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" draggable
+                  aria-keyshortcuts={reorderable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined} draggable={reorderable}
                   data-drop={dropTarget?.key === key ? dropTarget.after ? 'after' : 'before' : undefined}
-                  title="Drag to reorder, or press Alt and an arrow key"
+                  title={reorderable ? 'Drag to reorder, or press Alt and an arrow key' : undefined}
                   onClick={() => toggleProject(key)}
                   onDragStart={event => {
                     draggedProject.current = key
@@ -380,7 +417,7 @@ export default function Dashboard() {
                     event.dataTransfer.setData('text/plain', key)
                   }}
                   onDragOver={event => {
-                    if (!draggedProject.current || draggedProject.current === key) return
+                    if (!reorderable || !draggedProject.current || draggedProject.current === key) return
                     event.preventDefault()
                     event.dataTransfer.dropEffect = 'move'
                     const bounds = event.currentTarget.getBoundingClientRect()
@@ -397,27 +434,28 @@ export default function Dashboard() {
                     setDropTarget(undefined)
                   }}
                   onKeyDown={event => {
-                    if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+                    if (!reorderable || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
                     const after = event.key === 'ArrowDown'
-                    const target = groupKeys[index + (after ? 1 : -1)]
+                    const target = projectKeys[projectKeys.indexOf(key) + (after ? 1 : -1)]
                     if (!target) return
                     event.preventDefault()
                     reorderProject(key, target, after)
                   }}>
-                  <span aria-hidden="true" className="group-grip">⠿</span>
+                  {reorderable && <span aria-hidden="true" className="group-grip">⠿</span>}
                   <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span><strong>{group.name}</strong><span>{group.issues.length}</span>
                 </button>}
                 <div id={rowsId} hidden={collapsed}>
-                {!collapsed && orderByEmphasis(group.issues, deEmphasized).map(issue => {
+                {!collapsed && orderByEmphasis(group.issues, deEmphasized, todayIds).map(issue => {
                 const segments = timeline(issue)
                 const endDate = issue.completedAt || issue.canceledAt || new Date()
                 const firstVisible = segments.findIndex((segment, index) =>
                   position(segments[index + 1]?.at || endDate) > position(segment.at))
                 const marked = deEmphasized.has(issuePreferenceKey(issue))
-                return <div className="row issue-row" data-de-emphasized={marked || undefined} key={issue.identifier}>
+                const inToday = todayIds.has(issue.identifier)
+                return <div className="row issue-row" data-today={inToday || undefined} data-de-emphasized={marked || undefined} key={issue.identifier}>
                   <div className="issue-row-header">
                     <button className="issue-name" style={{ '--project-color': issue.project?.color } as CSSProperties} aria-pressed={active?.identifier === issue.identifier} onClick={() => openIssue(issue)}>
-                      <code>{issue.identifier}</code><PriorityBadge issue={issue} /><span className="issue-title" title={issue.title}>{issue.title}</span>
+                      <code>{issue.identifier}</code>{inToday && <span className="issue-today-label">Today</span>}<PriorityBadge issue={issue} /><span className="issue-title" title={issue.title}>{issue.title}</span>
                       <span className="row-badges">{issue.labels?.map(label => <IssueBadge key={label.id} {...label} />)}</span>
                     </button>
                     <button className="issue-emphasis" aria-label={`De-emphasize ${issue.identifier}`}
@@ -465,13 +503,14 @@ export default function Dashboard() {
       <TerminalDock open={workspaceTerminalOpen} onOpenChange={setWorkspaceTerminalOpen}
         height={workspaceTerminalHeight} onHeightChange={setWorkspaceTerminalHeight} />
       </div>
-      {active && !collapsed && <div className="pane-divider" role="separator" tabIndex={0}
-        aria-label="Resize issue details" aria-orientation="vertical" aria-controls="issue-details"
+      {(todayOpen || (active && !collapsed)) && <div className="pane-divider" role="separator" tabIndex={0}
+        aria-label={todayOpen ? "Resize GovUS Today" : "Resize issue details"} aria-orientation="vertical"
+        aria-controls={todayOpen ? "today-details" : "issue-details"}
         aria-valuemin={285} aria-valuemax={typeof window === 'undefined' ? 792 : Math.round(window.innerWidth * .55)}
         aria-valuenow={paneWidth}
         onPointerDown={event => {
           if (!event.isPrimary || event.button !== 0) return
-          const panel = document.getElementById('issue-details')
+          const panel = document.getElementById(todayOpen ? 'today-details' : 'issue-details')
           paneDrag.current = { id: event.pointerId, x: event.clientX, width: panel?.offsetWidth ?? paneWidth }
           event.currentTarget.setPointerCapture(event.pointerId)
         }}
@@ -479,13 +518,15 @@ export default function Dashboard() {
         onKeyDown={event => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
           event.preventDefault()
-          const width = document.getElementById('issue-details')?.offsetWidth ?? paneWidth
+          const width = document.getElementById(todayOpen ? 'today-details' : 'issue-details')?.offsetWidth ?? paneWidth
           resizePane(event.key === 'Home' ? 285 : event.key === 'End' ? window.innerWidth :
             width + (event.key === 'ArrowLeft' ? 24 : -24))
         }} />}
-      {active && <IssuePanel key={active.identifier} issue={active} collapsed={collapsed}
+      {todayOpen && <TodayPanel recap={todayRecap} loading={todayLoading}
+        reload={() => setTodayRevision(value => value + 1)} close={() => setTodayOpen(false)} />}
+      {active && <IssuePanel key={active.identifier} issue={active} collapsed={collapsed || todayOpen}
         deEmphasized={deEmphasized.has(issuePreferenceKey(active))} toggleEmphasis={() => toggleEmphasis(active)}
-        terminal={<TerminalDock issueId={active.identifier} open={issueTerminalOpen}
+        terminal={<TerminalDock issueId={active.identifier} open={issueTerminalOpen && !todayOpen}
           height={issueTerminalHeight} onHeightChange={setIssueTerminalHeight}
           ready={issueTerminalSessions.has(active.identifier)}
           onOpenChange={open => {
