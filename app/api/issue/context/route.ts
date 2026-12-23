@@ -1,11 +1,14 @@
 import { lstat } from 'node:fs/promises'
-import { isLocalRequest, readLocalMarkdown } from '../../../../lib/local-markdown.ts'
+import { constants } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
 const headers = { 'Cache-Control': 'no-store' }
 
 export async function GET(request: Request) {
-  if (!isLocalRequest(request)) {
+  const host = request.headers.get('host') || ''
+  const site = request.headers.get('sec-fetch-site')
+  if (!/^127\.0\.0\.1:\d+$/.test(host) || (site && site !== 'same-origin')) {
     return new Response(null, { status: 403, headers })
   }
 
@@ -33,8 +36,18 @@ export async function GET(request: Request) {
     if (stat && !stat.isDirectory()) throw new Error('Invalid issue folder')
     for (const root of stat ? [folder, directory] : [directory]) {
       for (const filename of filenames) {
-        const markdown = await readLocalMarkdown(join(root, filename))
-        if (markdown !== undefined) return Response.json({ markdown }, { headers })
+        try {
+          const file = await open(join(root, filename), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+          try {
+            if (!(await file.stat()).isFile()) throw new Error('Expected a regular file')
+            return Response.json({ markdown: await file.readFile('utf8') }, { headers })
+          } finally {
+            await file.close()
+          }
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue
+          return Response.json({ error: 'Could not read the context document.' }, { status: 500, headers })
+        }
       }
     }
   } catch {
