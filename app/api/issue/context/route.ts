@@ -1,13 +1,11 @@
-import { constants } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { lstat } from 'node:fs/promises'
+import { isLocalRequest, readLocalMarkdown } from '../../../../lib/local-markdown.ts'
 import { isAbsolute, join } from 'node:path'
 
 const headers = { 'Cache-Control': 'no-store' }
 
 export async function GET(request: Request) {
-  const host = request.headers.get('host') || ''
-  const site = request.headers.get('sec-fetch-site')
-  if (!/^127\.0\.0\.1:\d+$/.test(host) || (site && site !== 'same-origin')) {
+  if (!isLocalRequest(request)) {
     return new Response(null, { status: 403, headers })
   }
 
@@ -27,19 +25,20 @@ export async function GET(request: Request) {
   const name = id.toLowerCase()
   const filenames = [`${name}.${lang}.md`]
   if (lang === 'en') filenames.push(`${name}.md`)
-  for (const filename of filenames) {
-    try {
-      const file = await open(join(directory, filename), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
-      try {
-        if (!(await file.stat()).isFile()) throw new Error('Expected a regular file')
-        return Response.json({ markdown: await file.readFile('utf8') }, { headers })
-      } finally {
-        await file.close()
+  try {
+    const folder = join(directory, name)
+    const stat = await lstat(folder).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    if (stat && !stat.isDirectory()) throw new Error('Invalid issue folder')
+    for (const root of stat ? [folder, directory] : [directory]) {
+      for (const filename of filenames) {
+        const markdown = await readLocalMarkdown(join(root, filename))
+        if (markdown !== undefined) return Response.json({ markdown }, { headers })
       }
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue
-      return Response.json({ error: 'Could not read the context document.' }, { status: 500, headers })
     }
+  } catch {
+    return Response.json({ error: 'Could not read the context document.' }, { status: 500, headers })
   }
   return Response.json({ missing: true }, { headers })
 }

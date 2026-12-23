@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -31,6 +31,12 @@ test('serves only the selected issue and language from the configured folder', a
     assert.equal((await request('ENG-12', '../md')).status, 400)
     assert.equal((await request('ENG-12', 'en', 'cross-site')).status, 403)
     assert.equal((await request('ENG-13')).status, 500)
+    await mkdir(join(directory, 'eng-12'))
+    await writeFile(join(directory, 'eng-12', 'eng-12.en.md'), '# Nested')
+    assert.deepEqual(await (await request()).json(), { markdown: '# Nested' })
+    assert.deepEqual(await (await request('ENG-12', 'es')).json(), { markdown: '# Contexto' })
+    await symlink(directory, join(directory, 'eng-15'))
+    assert.equal((await request('ENG-15')).status, 500)
   } finally {
     if (previous === undefined) delete process.env.TIMELINE_CONTEXT_DIR
     else process.env.TIMELINE_CONTEXT_DIR = previous
