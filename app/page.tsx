@@ -1,5 +1,6 @@
 'use client'
 
+import { searchIssues } from '../lib/issue-search.ts'
 import { version } from '../package.json'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
@@ -16,6 +17,7 @@ import { getJson } from '../lib/http.ts'
 import { day, edgeDays, maxVisibleDays } from '../lib/timeline-window.ts'
 import { timeline } from '../lib/timeline.ts'
 
+const outsideKey = 'outside-filters:'
 const storageKey = 'linear-timeline-filters'
 const todayGroupKey = 'govus-today:'
 const emphasisKey = 'issue-timeline-de-emphasized'
@@ -159,7 +161,7 @@ export default function Dashboard() {
     } catch {}
   }, [])
 
-  const owner = filters ? filters.owner || 'all' : null
+  const owner = filters ? (search.trim() ? 'all' : filters.owner || 'all') : null
   useEffect(() => {
     if (!owner) return
     const controller = new AbortController()
@@ -208,10 +210,8 @@ export default function Dashboard() {
   const end = anchor - (offset + dragDays) * day
   const start = end - days * day
   const position = (value: string | Date) => Math.max(0, Math.min(100, 100 * (new Date(value).getTime() - start) / (end - start)))
-  const sorted = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    const filtered = (issues || []).filter(issue =>
-      (!term || `${issue.identifier} ${issue.title}`.toLowerCase().includes(term)) &&
+  const { sorted, outside } = useMemo(() => {
+    const { matches, outside } = searchIssues(issues || [], search, issue =>
       dimensions.every(([key, , get]) => {
         const value = filters?.[key]
         if (!value || (key === 'owner' && value === 'all')) return true
@@ -220,12 +220,17 @@ export default function Dashboard() {
         }
         return (key === 'owner' && value === data?.viewer ? 'me' : value) === get(issue)[0]
       }))
-    return orderIssues(filtered, filters?.sort)
+    return { sorted: orderIssues(matches, filters?.sort), outside }
   }, [issues, dimensions, filters, data?.viewer, search])
   const visible = sorted.filter(issue =>
     Date.parse(issue.createdAt) <= end && new Date(issue.completedAt || issue.canceledAt || Date.now()).getTime() >= start)
   const groups = new Map<string, { name?: string; color?: string | null; issues: Issue[] }>()
+  const excluded: Issue[] = []
   for (const issue of visible) {
+    if (outside.has(issue)) {
+      excluded.push(issue)
+      continue
+    }
     const inTodayGroup = filters?.groupByToday && todayIds.has(issue.identifier)
     const key = inTodayGroup ? todayGroupKey : filters?.groupByProject ? issue.project?.id || 'none' : 'all'
     const group = groups.get(key) || {
@@ -237,7 +242,12 @@ export default function Dashboard() {
     groups.set(key, group)
   }
   const projectKeys = orderProjects(projectOrder, [...groups.keys()].filter(key => key !== todayGroupKey))
-  const groupKeys = groups.has(todayGroupKey) ? [todayGroupKey, ...projectKeys] : projectKeys
+  const groupKeys = groups.has(todayGroupKey) ? [todayGroupKey, ...projectKeys] : [...projectKeys]
+
+  if (excluded.length) {
+    groups.set(outsideKey, { name: 'Outside current filters', color: '#e5c07b', issues: excluded })
+    groupKeys.push(outsideKey)
+  }
 
   function reorderProject(source: string, target: string, after: boolean) {
     if (source === target || !projectKeys.includes(source) || !projectKeys.includes(target)) return
@@ -401,7 +411,7 @@ export default function Dashboard() {
               )}
               {groupKeys.map(key => {
                 const group = groups.get(key)!
-                const reorderable = key !== todayGroupKey
+                const reorderable = key !== todayGroupKey && key !== outsideKey
                 const collapsed = Boolean(group.name && collapsedProjects.includes(key))
                 const rowsId = `project-rows-${encodeURIComponent(key)}`
                 return <div className={group.name ? 'project-area' : undefined} key={key}

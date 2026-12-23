@@ -21,6 +21,8 @@ You can also download the source ZIP from GitHub and run the npm commands inside
 
 Open [the demo](http://127.0.0.1:4317/?demo). It uses synthetic data and requires no account. Scroll horizontally to move through time. Select an issue bar to open its history. Use **Today** to return to the current range.
 
+Search by ID or title to see matching issues in the current date range. Matches excluded by your filters appear under **Outside current filters**, even with project grouping off. Clear the search to return to the filtered view.
+
 Use **De-emphasize** in an issue’s row or details to dim its label and timeline bars and move it to the bottom of its current group or the ungrouped list. Flagged Today issues appear first among the flagged issues there. The current sort order applies within each set. Toggle it again to restore the normal position. This preference is saved locally.
 
 ## Connect a tracker
